@@ -10,8 +10,10 @@ import {
 	isSafeWebhookUrl,
 	signWebhookPayload
 } from '#lib/server/services/platform';
+import { computeCycleBurndown } from '#lib/utils/burndown';
 import { buildMonthGrid, computeGanttBarSpan } from '#lib/utils/calendar';
 import { issuesToCsv, parseWorkItemKey, toCsvCell } from '#lib/utils/export';
+import { renderSafeMarkdown } from '#lib/utils/markdown';
 import {
 	computeInsertedSortOrder,
 	DEFAULT_SORT_ORDER,
@@ -232,5 +234,36 @@ describe('Phase 5 real-time SSE pub/sub bus', () => {
 		u2();
 
 		expect(okEvents).toEqual(['issue.updated']);
+	});
+});
+
+describe('Phase 6 sprint burndown & safe Markdown renderer', () => {
+	it('computes ideal vs actual remaining burndown across a sprint window', () => {
+		const pts = computeCycleBurndown({
+			startDate: '2026-02-01T00:00:00Z',
+			endDate: '2026-02-05T00:00:00Z',
+			issues: [
+				{ completedAt: '2026-02-02T12:00:00Z' },
+				{ completedAt: '2026-02-04T09:00:00Z' },
+				{ completedAt: null },
+				{ completedAt: null }
+			]
+		});
+		expect(pts).toHaveLength(5);
+		expect(pts[0]).toEqual({ date: '2026-02-01', idealRemaining: 4, actualRemaining: 4 });
+		expect(pts[1]?.actualRemaining).toBe(3);
+		expect(pts[3]?.actualRemaining).toBe(2);
+		expect(pts[4]?.idealRemaining).toBe(0);
+	});
+
+	it('renders markdown safely and escapes raw HTML script tags', () => {
+		const html = renderSafeMarkdown(
+			'## Spec\n**Bold** and `code`\n- [x] Done\n<script>alert(1)</script>'
+		);
+		expect(html).toContain('<h2');
+		expect(html).toContain('<strong');
+		expect(html).toContain('<code');
+		expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+		expect(html).not.toContain('<script>');
 	});
 });

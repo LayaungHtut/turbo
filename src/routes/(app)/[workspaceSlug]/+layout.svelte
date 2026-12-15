@@ -74,9 +74,11 @@
 			<div class="space-y-1">
 				{#each [
 					{ label: 'Home', href: `/${data.workspace.slug}`, exact: true },
+					{ label: 'My Work', href: `/${data.workspace.slug}/profile`, exact: false },
 					{ label: 'Drafts', href: `/${data.workspace.slug}/drafts`, exact: false },
 					{ label: 'Analytics', href: `/${data.workspace.slug}/analytics`, exact: false },
 					{ label: 'Notifications', href: `/${data.workspace.slug}/notifications`, exact: false },
+					{ label: 'Members', href: `/${data.workspace.slug}/settings/members`, exact: false },
 					{ label: 'Webhooks', href: `/${data.workspace.slug}/settings/webhooks`, exact: false },
 					{ label: 'API Tokens', href: `/${data.workspace.slug}/settings/api-tokens`, exact: false },
 					...(data.user.isSuperuser

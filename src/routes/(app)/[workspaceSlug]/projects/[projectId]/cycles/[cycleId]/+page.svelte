@@ -1,10 +1,20 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import BurndownChart from '#lib/components/BurndownChart.svelte';
 	import PriorityBadge from '#lib/components/PriorityBadge.svelte';
+	import { computeCycleBurndown } from '#lib/utils/burndown';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let selectedIssueId = $state('');
+
+	let burndownPoints = $derived(
+		computeCycleBurndown({
+			startDate: data.cycle.startDate,
+			endDate: data.cycle.endDate,
+			issues: data.assignedIssues
+		})
+	);
 
 	async function addIssue() {
 		if (!selectedIssueId) return;
@@ -85,6 +95,12 @@
 			</form>
 		{/if}
 	</header>
+
+	{#if burndownPoints.length >= 2}
+		<div class="mb-6">
+			<BurndownChart points={burndownPoints} />
+		</div>
+	{/if}
 
 	<div class="divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
 		{#each data.assignedIssues as issue (issue.id)}

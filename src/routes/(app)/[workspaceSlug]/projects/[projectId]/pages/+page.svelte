@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import RichTextEditor from '#lib/components/RichTextEditor.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -106,11 +107,10 @@
 						{saving ? 'Saving...' : 'Save'}
 					</button>
 				</div>
-				<textarea
+				<RichTextEditor
 					bind:value={bodyDraft}
-					placeholder="Write project docs, specs, or meeting notes..."
-					class="flex-1 resize-none rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 text-sm leading-relaxed text-zinc-100 placeholder-zinc-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-				></textarea>
+					placeholder="Write project docs, specs, or meeting notes in Markdown..."
+				/>
 			</div>
 		{:else}
 			<div class="flex flex-1 items-center justify-center text-sm text-zinc-500">

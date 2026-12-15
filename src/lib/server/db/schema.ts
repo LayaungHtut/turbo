@@ -761,6 +761,74 @@ export const issueVotes = pgTable(
 	(t) => [uniqueIndex('issue_vote_unique_idx').on(t.issueId, t.actorId)]
 );
 
+// ============================================================================
+// INVITATIONS, ESTIMATES & REACTIONS (PHASE 6)
+// ============================================================================
+
+export const workspaceInvites = pgTable(
+	'workspace_invites',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		workspaceId: uuid('workspace_id')
+			.notNull()
+			.references(() => workspaces.id, { onDelete: 'cascade' }),
+		email: varchar('email', { length: 255 }).notNull(),
+		role: smallint('role').notNull().default(15), // 20=Admin, 15=Member, 5=Guest
+		token: varchar('token', { length: 128 }).notNull().unique(),
+		accepted: boolean('accepted').notNull().default(false),
+		respondedAt: timestamp('responded_at', { withTimezone: true }),
+		invitedById: uuid('invited_by_id').references(() => users.id, { onDelete: 'set null' }),
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('workspace_invite_unique_active_idx')
+			.on(t.workspaceId, t.email)
+			.where(sql`${t.deletedAt} IS NULL`)
+	]
+);
+
+export const estimates = pgTable(
+	'estimates',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		workspaceId: uuid('workspace_id')
+			.notNull()
+			.references(() => workspaces.id, { onDelete: 'cascade' }),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		name: varchar('name', { length: 128 }).notNull(),
+		type: varchar('type', { length: 32 }).notNull().default('points'), // points | categories | time
+		points: jsonb('points').$type<Array<{ key: number; value: string }>>().notNull().default([]),
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [index('estimates_project_id_idx').on(t.projectId)]
+);
+
+export const issueReactions = pgTable(
+	'issue_reactions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		workspaceId: uuid('workspace_id')
+			.notNull()
+			.references(() => workspaces.id, { onDelete: 'cascade' }),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		issueId: uuid('issue_id')
+			.notNull()
+			.references(() => issues.id, { onDelete: 'cascade' }),
+		actorId: uuid('actor_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		reaction: varchar('reaction', { length: 32 }).notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('issue_reaction_unique_idx').on(t.issueId, t.actorId, t.reaction)]
+);
+
 export type User = typeof users.$inferSelect;
 export type Workspace = typeof workspaces.$inferSelect;
 export type WorkspaceMember = typeof workspaceMembers.$inferSelect;
@@ -782,3 +850,6 @@ export type WebhookLog = typeof webhookLogs.$inferSelect;
 export type ApiToken = typeof apiTokens.$inferSelect;
 export type DeployBoard = typeof deployBoards.$inferSelect;
 export type IssueVote = typeof issueVotes.$inferSelect;
+export type WorkspaceInvite = typeof workspaceInvites.$inferSelect;
+export type Estimate = typeof estimates.$inferSelect;
+export type IssueReaction = typeof issueReactions.$inferSelect;

@@ -50,14 +50,22 @@
 	let activities = $state<ActivityItem[]>([]);
 	let relations = $state<RelationItem[]>([]);
 	let subIssues = $state<SubIssueItem[]>([]);
+	let reactions = $state<Array<{ reaction: string; count: number; reactedByMe: boolean }>>([]);
 	let loadingDetails = $state(false);
+
+	const EMOJI_CHOICES = ['👍', '🚀', '👀', '🔥', '❤️'];
 
 	async function fetchDetails(issueId: string) {
 		loadingDetails = true;
 		try {
-			const res = await fetch(
-				`/api/workspaces/${store.workspaceSlug}/projects/${store.projectId}/issues/${issueId}`
-			);
+			const [res, reactRes] = await Promise.all([
+				fetch(
+					`/api/workspaces/${store.workspaceSlug}/projects/${store.projectId}/issues/${issueId}`
+				),
+				fetch(
+					`/api/workspaces/${store.workspaceSlug}/projects/${store.projectId}/issues/${issueId}/reactions`
+				)
+			]);
 			if (res.ok) {
 				const data = await res.json();
 				comments = data.comments ?? [];
@@ -65,9 +73,26 @@
 				relations = data.relations ?? [];
 				subIssues = data.subIssues ?? [];
 			}
+			if (reactRes.ok) {
+				const rData = await reactRes.json();
+				reactions = rData.reactions ?? [];
+			}
 		} finally {
 			loadingDetails = false;
 		}
+	}
+
+	async function toggleReaction(emoji: string) {
+		if (!issue) return;
+		const res = await fetch(
+			`/api/workspaces/${store.workspaceSlug}/projects/${store.projectId}/issues/${issue.id}/reactions`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ reaction: emoji })
+			}
+		);
+		if (res.ok) await fetchDetails(issue.id);
 	}
 
 	$effect(() => {
@@ -230,6 +255,25 @@
 					onblur={saveTitle}
 					class="w-full border-0 bg-transparent p-0 text-xl font-semibold text-white focus:ring-0"
 				/>
+
+				<!-- Emoji Reactions -->
+				<div class="flex flex-wrap items-center gap-1.5">
+					{#each EMOJI_CHOICES as emoji (emoji)}
+						{@const existing = reactions.find((r) => r.reaction === emoji)}
+						<button
+							type="button"
+							onclick={() => toggleReaction(emoji)}
+							class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition {existing?.reactedByMe
+								? 'border-blue-500/60 bg-blue-500/15 text-blue-200'
+								: 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700'}"
+						>
+							<span>{emoji}</span>
+							{#if existing && existing.count > 0}
+								<span class="text-[11px]">{existing.count}</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
 
 				<div class="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 sm:grid-cols-5">
 					<label class="block">
